@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens da identidade visual. No Tailwind v4 cada variável de @theme vira utilitário:
+ * --color-primaria → bg-primaria, text-primaria, border-primaria...
+ * Os nomes ficam em português, alinhados ao vocabulário do produto.
+ */
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --color-fundo: #f4f6f8;
+  --color-superficie: #ffffff;
+  --color-borda: #e3e7ec;
+  /* Borda de campos de formulário: #E3E7EC tem só 1,2:1 sobre branco. A WCAG pede 3:1
+     para o contorno de campos (1.4.11), senão a pessoa não enxerga onde digitar. */
+  --color-borda-campo: #8a94a3;
+  --color-texto: #142033;
+  --color-texto-sec: #5b6675;
+
+  --color-primaria: #0f6b5e;
+  --color-primaria-escura: #0b5248; /* hover/pressionado */
+  --color-primaria-suave: #e3f2ef;
+
+  --color-atraso: #a1221a;
+  --color-atraso-fundo: #fdecea;
+  --color-alerta: #8a4300;
+  --color-alerta-fundo: #fff1dd;
+  --color-neutro-fundo: #eef1f4; /* badge "Pendente": #5B6675 sobre ele = 5,0:1 */
+
+  --color-consumo: #1f5fad;
+  /* Ajustada de #D9822B (2,9:1, reprovada) para #B86614 (3,9:1), mesma tonalidade. */
+  --color-tarifa: #b86614;
+
+  --radius-card: 16px;
+
+  /* Altura útil da barra inferior (sem a área segura). Usada também no padding do <main>. */
+  --spacing-nav: 4.5rem;
+}
+
+@layer base {
+  html {
+    /* Evita que o iOS aumente a fonte sozinho ao girar a tela. */
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-fundo font-sans text-texto antialiased;
+    /* Remove o "flash" cinza do toque no Safari; o feedback vem dos estados :active. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  /* Foco visível e consistente para quem navega por teclado. Só com :focus-visible,
+     para não mostrar o anel ao tocar com o dedo. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primaria;
+  }
+}
+
+/* Números de valores: algarismos de mesma largura, para colunas de valores alinharem. */
+@utility valor {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Áreas seguras do iPhone. Em telas sem notch, env() devolve 0 e nada muda. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Espaço no fim do conteúdo para a barra inferior fixa não cobrir o último item. */
+@utility pb-com-nav {
+  padding-bottom: calc(var(--spacing-nav) + env(safe-area-inset-bottom) + 1.5rem);
+}
+@utility px-safe {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}

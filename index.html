@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: o app ocupa a tela toda do iPhone (inclusive atrás do notch e
+         da barra de gesto). Por isso o layout usa env(safe-area-inset-*) para não esconder conteúdo. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F6B5E" />
+    <meta name="description" content="Organize e acompanhe as contas da sua casa." />
+
+    <!-- iOS (Safari ignora parte do manifest) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Contas da Casa" />
+    <!-- 'default' = barra de status clara com texto escuro, combinando com o fundo #F4F6F8.
+         'black-translucent' deixaria o conteúdo passar por baixo da barra, mas o texto branco
+         do relógio ficaria ilegível sobre o fundo claro. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+
+    <!-- Fontes: preconnect reduz a latência; display=swap mostra o texto na hora
+         com a fonte do sistema e troca quando a fonte chegar (sem texto invisível). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+
+    <title>Contas da Casa</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
