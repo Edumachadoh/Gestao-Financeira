@@ -1,3 +1,5 @@
+import type { TipoConta } from './conta'
+
 export type PapelMembro = 'administrador' | 'membro'
 
 /** Pessoa com acesso ao app (tem login). */
@@ -18,4 +20,9 @@ export interface Casa {
   membros: Membro[]
   /** Opcional: só é usada para calcular o % da renda comprometido. */
   rendaMensal?: number
+  /**
+   * Tipos padrão que esta casa escondeu da lista (ex.: quem não tem condomínio).
+   * Esconder, não apagar: os tipos padrão são usados nos cálculos e podem voltar a qualquer hora.
+   */
+  tiposOcultos?: TipoConta[]
 }

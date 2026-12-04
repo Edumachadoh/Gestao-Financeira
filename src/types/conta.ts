@@ -8,7 +8,23 @@ export type TipoConta =
   | 'celular'
   | 'streaming'
   | 'iptu'
+  | 'alimentacao'
+  | 'roupas'
+  | 'farmacia'
+  | 'financiamento'
+  | 'parcela'
   | 'outros'
+
+/**
+ * Categoria de uma conta: um tipo padrão (acima) ou uma categoria criada pela família.
+ *
+ * Trade-off: os tipos padrão continuam como união fixa (os cálculos de luz/água/gás
+ * dependem deles) e as categorias da família ficam numa tabela à parte, ligada por
+ * `categoriaId`. A alternativa seria uma tabela única de categorias, com as padrão
+ * marcadas como "do sistema". Ela é mais uniforme no banco, mas obrigaria todo cálculo a
+ * procurar "qual id é a luz?". Para o back-end vale reavaliar: a tabela única também funciona.
+ */
+export type TipoDaConta = TipoConta | 'personalizada'
 
 /**
  * - pendente: ainda não venceu e não foi paga
@@ -28,7 +44,11 @@ export type DataISO = string
 
 export interface Conta {
   id: string
-  tipo: TipoConta
+  tipo: TipoDaConta
+  /** Só quando tipo === 'personalizada': qual categoria da família. */
+  categoriaId?: string
+  /** Só quando tipo === 'outros': o que é a conta (ex.: "Faxina"). */
+  descricao?: string
   /** Valor da fatura, em reais. */
   valor: number
   vencimento: DataISO
@@ -45,3 +65,9 @@ export interface Conta {
   consumo?: number
   unidade?: UnidadeConsumo
 }
+
+/**
+ * O que a tela envia ao cadastrar. id e status são decididos por quem salva (hoje o mock,
+ * amanhã a API); pagamento só existe depois.
+ */
+export type NovaConta = Omit<Conta, 'id' | 'status' | 'dataPagamento' | 'valorPago'>

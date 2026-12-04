@@ -14,6 +14,7 @@ interface ChipGroupProps<T extends string> {
   onChange: (value: T) => void
   /** Número de colunas na grade (a tela Nova conta usa 4). */
   columns?: 2 | 3 | 4
+  error?: string
 }
 
 const COLUNAS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' } as const
@@ -24,10 +25,18 @@ const COLUNAS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' } as cons
  * de estilizar, mas o rádio nativo já traz de graça as setas do teclado, o agrupamento
  * pelo <fieldset> e o anúncio "1 de 10" no leitor de tela.
  */
-export function ChipGroup<T extends string>({ legend, options, value, onChange, columns = 4 }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+  columns = 4,
+  error,
+}: ChipGroupProps<T>) {
   const name = useId()
+  const errorId = `${name}-erro`
   return (
-    <fieldset>
+    <fieldset aria-describedby={error ? errorId : undefined}>
       <legend className="mb-2 text-sm font-medium text-texto">{legend}</legend>
       <div className={cx('grid gap-2', COLUNAS[columns])}>
         {options.map((opt) => {
@@ -42,7 +51,7 @@ export function ChipGroup<T extends string>({ legend, options, value, onChange, 
                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primaria',
                 selecionado
                   ? 'border-primaria bg-primaria-suave text-primaria'
-                  : 'border-borda bg-superficie text-texto hover:border-borda-campo',
+                  : cx('bg-superficie text-texto hover:border-borda-campo', error ? 'border-atraso' : 'border-borda'),
               )}
             >
               <input
@@ -51,14 +60,24 @@ export function ChipGroup<T extends string>({ legend, options, value, onChange, 
                 value={opt.value}
                 checked={selecionado}
                 onChange={() => onChange(opt.value)}
+                aria-invalid={error ? true : undefined}
                 className="sr-only"
               />
               {opt.icon && <span aria-hidden="true">{opt.icon}</span>}
-              {opt.label}
+              {/* Nomes longos ("Financiamento", categorias da família) não cabem em 1/4 da tela:
+                  hifeniza em português quando o navegador sabe; senão quebra onde precisar. */}
+              <span lang="pt-BR" className="line-clamp-2 w-full hyphens-auto wrap-anywhere">
+                {opt.label}
+              </span>
             </label>
           )
         })}
       </div>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm font-medium text-atraso">
+          {error}
+        </p>
+      )}
     </fieldset>
   )
 }
