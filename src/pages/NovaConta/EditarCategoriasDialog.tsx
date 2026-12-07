@@ -5,7 +5,7 @@ import { Button, Dialog, IconButton, Input, Switch } from '../../components/ui'
 import { MAX_NOME_CATEGORIA, validarNovaCategoria } from '../../lib/categorias'
 import { LISTA_TIPOS, TIPOS_CONTA } from '../../lib/tiposConta'
 import type { CategoriaPersonalizada, TipoConta } from '../../types'
-import { excluirCategoria, renomearCategoria, salvarTiposOcultos } from './dadosProvisorios'
+import { excluirCategoria, renomearCategoria, salvarTiposOcultos } from '../../services/provisorio'
 
 interface EditarCategoriasDialogProps {
   open: boolean

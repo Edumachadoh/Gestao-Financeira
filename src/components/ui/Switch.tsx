@@ -6,6 +6,8 @@ interface SwitchProps {
   descricao?: string
   checked: boolean
   onChange: (checked: boolean) => void
+  /** Foca ao aparecer (ex.: primeiro controle de um painel que acabou de abrir). */
+  autoFocus?: boolean
 }
 
 /**
@@ -13,10 +15,11 @@ interface SwitchProps {
  * o leitor de tela anuncia "Repete todo mês, interruptor, ligado".
  * A linha inteira (texto + trilho) é o botão, o que dá um alvo de toque grande.
  */
-export function Switch({ label, descricao, checked, onChange }: SwitchProps) {
+export function Switch({ label, descricao, checked, onChange, autoFocus }: SwitchProps) {
   return (
     <button
       type="button"
+      autoFocus={autoFocus}
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}

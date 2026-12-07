@@ -22,6 +22,7 @@ describe('validarNovaConta', () => {
         tipo: 'luz',
         valor: 248.7,
         vencimento: '2026-12-10',
+        competencia: '2026-12',
         responsavelId: 'm1',
         recorrente: true,
         consumo: 260,

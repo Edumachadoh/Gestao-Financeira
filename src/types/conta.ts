@@ -42,9 +42,19 @@ export type UnidadeConsumo = 'kWh' | 'm³'
  */
 export type DataISO = string
 
+/** Mês no formato 'AAAA-MM' (ex.: '2026-12'). Também é string, pelo mesmo motivo da DataISO. */
+export type MesISO = string
+
 export interface Conta {
   id: string
   tipo: TipoDaConta
+  /**
+   * Mês a que a conta pertence (o "mês de referência" impresso nas faturas). É ele que
+   * decide em qual mês a conta aparece e soma, não o vencimento. Exemplo da especificação:
+   * o gás de dezembro venceu em 28/11 e entra no total de dezembro.
+   * (Campo acrescentado à especificação.)
+   */
+  competencia: MesISO
   /** Só quando tipo === 'personalizada': qual categoria da família. */
   categoriaId?: string
   /** Só quando tipo === 'outros': o que é a conta (ex.: "Faxina"). */

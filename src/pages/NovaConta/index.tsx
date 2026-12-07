@@ -17,7 +17,7 @@ import {
   listarDescricoesOutros,
   listarMembros,
   listarTiposOcultos,
-} from './dadosProvisorios'
+} from '../../services/provisorio'
 import { EditarCategoriasDialog } from './EditarCategoriasDialog'
 import { NovaCategoriaDialog } from './NovaCategoriaDialog'
 
@@ -189,7 +189,7 @@ export default function NovaConta() {
                   Vence em {formatarData(ultimaSalva.vencimento)}
                   {ultimaSalva.status === 'atrasada' && ', ou seja, já está atrasada'}. Pode cadastrar a próxima.
                 </p>
-                <Link to="/contas" className="mt-1 self-start font-semibold underline underline-offset-4">
+                <Link to={`/contas?mes=${ultimaSalva.competencia}`} className="mt-1 self-start font-semibold underline underline-offset-4">
                   Ver contas do mês
                 </Link>
               </div>

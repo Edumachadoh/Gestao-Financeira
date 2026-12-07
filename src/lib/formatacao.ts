@@ -23,3 +23,9 @@ export function formatarData(iso: string): string {
   const [ano, mes, dia] = iso.split('-')
   return `${dia}/${mes}/${ano}`
 }
+
+/** '2026-12-10' → '10/12'. Para listas do mês, onde o ano é óbvio. */
+export function formatarDataCurta(iso: string): string {
+  const [, mes, dia] = iso.split('-')
+  return `${dia}/${mes}`
+}

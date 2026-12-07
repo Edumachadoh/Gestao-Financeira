@@ -9,6 +9,8 @@ interface MoneyInputProps extends FieldProps {
   onChange: (centavos: number | null) => void
   /** 'destaque' = número grande, usado quando o valor é o campo principal da tela. */
   size?: 'normal' | 'destaque'
+  /** Foca ao aparecer (ex.: campo que surge depois de uma escolha). */
+  autoFocus?: boolean
 }
 
 /**
@@ -17,7 +19,7 @@ interface MoneyInputProps extends FieldProps {
  * - type="text" (não "number"): o type="number" não aceita "1.842,30" e, no desktop,
  *   muda o valor se a pessoa rolar o mouse em cima do campo.
  */
-export function MoneyInput({ centavos, onChange, size = 'normal', ...field }: MoneyInputProps) {
+export function MoneyInput({ centavos, onChange, size = 'normal', autoFocus, ...field }: MoneyInputProps) {
   const destaque = size === 'destaque'
   return (
     <Field {...field}>
@@ -36,6 +38,7 @@ export function MoneyInput({ centavos, onChange, size = 'normal', ...field }: Mo
           </span>
           <input
             id={id}
+            autoFocus={autoFocus}
             type="text"
             inputMode="numeric"
             autoComplete="off"

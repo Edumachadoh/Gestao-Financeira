@@ -1,4 +1,5 @@
 import type { CategoriaPersonalizada, DataISO, NovaConta, StatusConta } from '../types'
+import { mesDaData } from './mes'
 import { centavosParaReais, lerNumeroBR } from './moeda'
 import { limparEspacos } from './texto'
 import { ehTipoPadrao, unidadeDoTipo } from './tiposConta'
@@ -73,6 +74,9 @@ export function validarNovaConta(form: FormNovaConta, categorias: CategoriaPerso
       ...(ehOutros ? { descricao } : {}),
       valor: centavosParaReais(form.valorCentavos!),
       vencimento: form.vencimento as DataISO,
+      // O mês de referência sai do vencimento: na grande maioria das contas é o mesmo mês,
+      // e assim o cadastro não ganha mais um campo. Casos raros podem ser ajustados depois.
+      competencia: mesDaData(form.vencimento),
       responsavelId: form.responsavelId,
       recorrente: form.recorrente,
       ...(unidade && consumo !== undefined ? { consumo, unidade } : {}),

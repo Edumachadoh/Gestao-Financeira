@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Button, Dialog, Input, Switch } from '../../components/ui'
 import { MAX_NOME_CATEGORIA, validarNovaCategoria } from '../../lib/categorias'
 import type { CategoriaPersonalizada } from '../../types'
-import { criarCategoria } from './dadosProvisorios'
+import { criarCategoria } from '../../services/provisorio'
 
 interface NovaCategoriaDialogProps {
   open: boolean

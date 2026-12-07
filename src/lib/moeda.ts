@@ -21,6 +21,19 @@ export function digitosParaCentavos(texto: string): number | null {
   return Number.parseInt(digitos, 10)
 }
 
+/**
+ * Soma valores em reais sem erro de ponto flutuante: soma em centavos inteiros e converte
+ * no fim. Somando direto, 0.1 + 0.2 dá 0.30000000000000004 e os totais "quebram".
+ */
+export function somarReais(valores: number[]): number {
+  return valores.reduce((total, v) => total + Math.round(v * 100), 0) / 100
+}
+
+/** Diferença a − b em reais, pelo mesmo motivo de somarReais. */
+export function subtrairReais(a: number, b: number): number {
+  return (Math.round(a * 100) - Math.round(b * 100)) / 100
+}
+
 /** Centavos inteiros → reais (24870 → 248.7). A divisão por 100 é exata para inteiros até 2^53. */
 export function centavosParaReais(centavos: number): number {
   return centavos / 100
