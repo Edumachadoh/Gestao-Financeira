@@ -6,7 +6,7 @@
 import { confirmarConta as confirmar, desfazerPagamento as desfazer, pagarConta as pagar } from '../../lib/contasDoMes'
 import { statusInicial } from '../../lib/novaConta'
 import { guardar } from '../../lib/provisao'
-import type { CategoriaPersonalizada, Conta, Membro, MesISO, NovaConta, Provisao, TipoConta } from '../../types'
+import type { Casa, CategoriaPersonalizada, Conta, Membro, MesISO, NovaConta, Provisao, TipoConta } from '../../types'
 import { gerarHistorico, HOJE } from './historico'
 import { PROVISOES_INICIAIS } from './provisoes'
 
@@ -44,6 +44,15 @@ function atualizarConta(id: string, mudar: (c: Conta) => Conta): Conta {
 
 export async function listarMembros(): Promise<{ membros: Membro[]; usuarioAtualId: string }> {
   return copia({ membros: MEMBROS, usuarioAtualId: 'm1' })
+}
+
+// ---------- Casa ----------
+
+const casa: Casa = { id: 'casa1', nome: 'Casa da Ana', numeroPessoas: 4, membros: MEMBROS, rendaMensal: 4200 }
+
+/** GET /casa: a renda é opcional; sem ela, a tela Análises não mostra o % comprometido. */
+export async function obterCasa(): Promise<Casa> {
+  return copia({ ...casa, tiposOcultos })
 }
 
 // ---------- Contas ----------

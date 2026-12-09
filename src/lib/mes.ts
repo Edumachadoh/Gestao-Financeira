@@ -45,6 +45,13 @@ export function nomeDoMes(mes: MesISO): string {
   return `${NOMES[m - 1]} de ${ano}`
 }
 
+/** '2026-12' → 'dez'; com ano: 'dez/26'. Para eixos de gráfico, onde o espaço é curto. */
+export function nomeCurtoDoMes(mes: MesISO, comAno = false): string {
+  const [ano, m] = mes.split('-') as [string, string]
+  const curto = NOMES[Number(m) - 1]!.slice(0, 3).toLowerCase()
+  return comAno ? `${curto}/${ano.slice(2)}` : curto
+}
+
 /** Valida texto vindo de fora (ex.: ?mes= na URL) antes de usar. */
 export function ehMesValido(texto: string | null): texto is MesISO {
   return texto !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(texto)

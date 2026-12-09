@@ -15,6 +15,15 @@ describe('histórico provisório', () => {
     expect(totais).toEqual([1712, 1690, 1655, 1688, 1702, 1795, 1868, 1854, 1760, 1731, 1749, 1842.3])
   })
 
+  it('tem 2025 completo (24 meses no total), tudo pago, e mais barato que 2026', () => {
+    const de2025 = contas.filter((c) => c.competencia.startsWith('2025'))
+    expect(new Set(de2025.map((c) => c.competencia)).size).toBe(12)
+    expect(de2025.every((c) => c.dataPagamento)).toBe(true)
+    const total = (ano: string) =>
+      somarReais(contas.filter((c) => c.competencia.startsWith(ano)).map((c) => c.valor))
+    expect(total('2025')).toBeLessThan(total('2026'))
+  })
+
   it('tem a luz de novembro com 214 kWh e R$ 188,40', () => {
     const luz = contas.find((c) => c.id === '2026-11-luz')!
     expect([luz.consumo, luz.valor]).toEqual([214, 188.4])

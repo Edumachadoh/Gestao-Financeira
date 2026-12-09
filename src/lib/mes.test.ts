@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ehMesValido, mesDaData, nomeDoMes, somarMeses } from './mes'
+import { ehMesValido, mesDaData, nomeCurtoDoMes, nomeDoMes, somarMeses } from './mes'
 
 describe('mes', () => {
   it('extrai o mês de uma data', () => {
@@ -12,6 +12,10 @@ describe('mes', () => {
   })
   it('escreve o nome do mês', () => {
     expect(nomeDoMes('2026-03')).toBe('Março de 2026')
+  })
+  it('abrevia o nome do mês para eixos', () => {
+    expect(nomeCurtoDoMes('2026-03')).toBe('mar')
+    expect(nomeCurtoDoMes('2027-01', true)).toBe('jan/27')
   })
   it('valida o formato AAAA-MM', () => {
     expect(ehMesValido('2026-12')).toBe(true)

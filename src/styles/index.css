@@ -28,6 +28,10 @@
   --color-alerta-fundo: #fff1dd;
   --color-neutro-fundo: #eef1f4; /* badge "Pendente": #5B6675 sobre ele = 5,0:1 */
 
+  /* Barras dos gráficos de uma série só. É a primária um pouco mais saturada: #0F6B5E
+     reprovou no piso de croma do validador da skill de visualização (fica "acinzentada"
+     num gráfico). #00806B passou em luminosidade, croma e contraste (≥ 3:1 sobre branco). */
+  --color-grafico: #00806b;
   --color-consumo: #1f5fad;
   /* Ajustada de #D9822B (2,9:1, reprovada) para #B86614 (3,9:1), mesma tonalidade. */
   --color-tarifa: #b86614;
