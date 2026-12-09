@@ -5,8 +5,10 @@
  */
 import { confirmarConta as confirmar, desfazerPagamento as desfazer, pagarConta as pagar } from '../../lib/contasDoMes'
 import { statusInicial } from '../../lib/novaConta'
-import type { CategoriaPersonalizada, Conta, Membro, MesISO, NovaConta, TipoConta } from '../../types'
+import { guardar } from '../../lib/provisao'
+import type { CategoriaPersonalizada, Conta, Membro, MesISO, NovaConta, Provisao, TipoConta } from '../../types'
 import { gerarHistorico, HOJE } from './historico'
+import { PROVISOES_INICIAIS } from './provisoes'
 
 export { HOJE }
 
@@ -93,6 +95,43 @@ export async function desfazerPagamento(id: string): Promise<Conta> {
 /** GET /contas/descricoes?tipo=outros: no back-end, um SELECT DISTINCT ordenado pela data. */
 export async function listarDescricoesOutros(): Promise<string[]> {
   return [...descricoesOutros]
+}
+
+// ---------- Provisões ----------
+
+let provisoes: Provisao[] = structuredClone(PROVISOES_INICIAIS)
+
+/** GET /provisoes */
+export async function listarProvisoes(): Promise<Provisao[]> {
+  await esperar()
+  return copia(provisoes)
+}
+
+/** POST /provisoes */
+export async function criarProvisao(dados: Omit<Provisao, 'id'>): Promise<Provisao> {
+  await esperar(400)
+  const nova = { ...dados, id: `prov-${crypto.randomUUID()}` }
+  provisoes.push(nova)
+  return copia(nova)
+}
+
+/** PUT /provisoes/{id}: substitui todos os campos editáveis. */
+export async function atualizarProvisao(id: string, dados: Omit<Provisao, 'id'>): Promise<Provisao> {
+  await esperar(400)
+  if (!provisoes.some((p) => p.id === id)) throw new Error(`Provisão ${id} não encontrada`)
+  const nova = { ...dados, id }
+  provisoes = provisoes.map((p) => (p.id === id ? nova : p))
+  return copia(nova)
+}
+
+/** POST /provisoes/{id}/movimentos { valor }: valor negativo retira (usado pelo "Desfazer"). */
+export async function guardarNaProvisao(id: string, valor: number): Promise<Provisao> {
+  await esperar()
+  const atual = provisoes.find((p) => p.id === id)
+  if (!atual) throw new Error(`Provisão ${id} não encontrada`)
+  const nova = guardar(atual, valor)
+  provisoes = provisoes.map((p) => (p.id === id ? nova : p))
+  return copia(nova)
 }
 
 // ---------- Categorias ----------

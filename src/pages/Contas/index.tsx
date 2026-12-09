@@ -6,7 +6,7 @@ import { MonthSelector } from '../../components/contas/MonthSelector'
 import { PagasResumo } from '../../components/contas/PagasResumo'
 import { PageContent } from '../../components/layout/PageContent'
 import { TopBar } from '../../components/layout/TopBar'
-import { Badge, Button, buttonClasses, Card } from '../../components/ui'
+import { Aviso, Badge, Button, buttonClasses, Card, type AvisoInfo } from '../../components/ui'
 import { PagamentoAtrasado } from '../../components/contas/PagamentoAtrasado'
 import { multaEJuros, resumirMes } from '../../lib/contasDoMes'
 import { formatarMoeda } from '../../lib/formatacao'
@@ -23,7 +23,6 @@ import {
   primeiroMesComDados,
 } from '../../services/provisorio'
 import type { CategoriaPersonalizada, Conta, Membro, MesISO } from '../../types'
-import { Aviso, type AvisoInfo } from './Aviso'
 
 const MES_ATUAL = mesDaData(HOJE)
 

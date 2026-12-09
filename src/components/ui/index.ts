@@ -1,4 +1,5 @@
 export { Alert } from './Alert'
+export { Aviso, type AvisoInfo } from './Aviso'
 export { Badge, StatusBadge } from './Badge'
 export { Button } from './Button'
 export { buttonClasses } from './buttonStyles'

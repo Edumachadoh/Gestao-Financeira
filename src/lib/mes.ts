@@ -30,6 +30,15 @@ export function somarMeses(mes: MesISO, n: number): MesISO {
   return `${novoAno}-${String(novoMes).padStart(2, '0')}`
 }
 
+/** Quantos meses de `de` até `ate`: mesesEntre('2026-12', '2027-03') → 3. */
+export function mesesEntre(de: MesISO, ate: MesISO): number {
+  const indice = (mes: MesISO) => {
+    const [ano, m] = mes.split('-').map(Number) as [number, number]
+    return ano * 12 + (m - 1)
+  }
+  return indice(ate) - indice(de)
+}
+
 /** '2026-12' → 'Dezembro de 2026' */
 export function nomeDoMes(mes: MesISO): string {
   const [ano, m] = mes.split('-').map(Number) as [number, number]

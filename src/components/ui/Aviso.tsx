@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { IconButton } from '../../components/ui'
+import { IconButton } from './IconButton'
 
 export interface AvisoInfo {
   texto: string
