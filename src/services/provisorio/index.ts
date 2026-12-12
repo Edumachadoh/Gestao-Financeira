@@ -5,17 +5,33 @@
  */
 import { confirmarConta as confirmar, desfazerPagamento as desfazer, pagarConta as pagar } from '../../lib/contasDoMes'
 import { statusInicial } from '../../lib/novaConta'
+import { pessoasUsandoOApp, validarConvite, type DadosCasa, type DadosConvite } from '../../lib/casa'
+import { ehAdministrador, podeExcluirConta, podeRemover, responsavelDaNovaConta } from '../../lib/permissoes'
+import type { MeusDados } from '../../lib/relatorioDados'
 import { guardar } from '../../lib/provisao'
-import type { Casa, CategoriaPersonalizada, Conta, Membro, MesISO, NovaConta, Provisao, TipoConta } from '../../types'
+import type {
+  Casa,
+  CategoriaPersonalizada,
+  Conta,
+  Membro,
+  MesISO,
+  NovaConta,
+  PreferenciasAvisos,
+  Provisao,
+  TipoConta,
+} from '../../types'
 import { gerarHistorico, HOJE } from './historico'
 import { PROVISOES_INICIAIS } from './provisoes'
 
 export { HOJE }
 
-const MEMBROS: Membro[] = [
-  { id: 'm1', nome: 'Ana', papel: 'administrador' },
-  { id: 'm2', nome: 'Carlos', papel: 'membro' },
+let membros: Membro[] = [
+  { id: 'm1', nome: 'Ana', papel: 'administrador', email: 'ana@exemplo.com' },
+  { id: 'm2', nome: 'Carlos', papel: 'membro', email: 'carlos@exemplo.com' },
 ]
+/** Quem está "logado". No back-end vem do token JWT; aqui dá para trocar (ver simularUsuario). */
+let usuarioAtualId = 'm1'
+const usuarioAtual = () => membros.find((m) => m.id === usuarioAtualId)!
 
 let contas: Conta[] = gerarHistorico()
 let categorias: CategoriaPersonalizada[] = []
@@ -43,16 +59,121 @@ function atualizarConta(id: string, mudar: (c: Conta) => Conta): Conta {
 // ---------- Membros ----------
 
 export async function listarMembros(): Promise<{ membros: Membro[]; usuarioAtualId: string }> {
-  return copia({ membros: MEMBROS, usuarioAtualId: 'm1' })
+  return copia({ membros, usuarioAtualId })
+}
+
+/** Só existe no protótipo: troca quem está "logado" para testar administrador × membro. */
+export async function simularUsuario(id: string): Promise<void> {
+  if (membros.some((m) => m.id === id && !m.convitePendente && !m.removido)) usuarioAtualId = id
+}
+
+/**
+ * POST /casa/convites: a pessoa aparece como "convite pendente" até aceitar pelo e-mail.
+ * Se o e-mail é de alguém que saiu, reativa a MESMA pessoa (mesmo id): as contas antigas
+ * dela voltam a aparecer sem o "(saiu)", em vez de existirem dois "Carlos" diferentes.
+ */
+export async function convidarPessoa(dados: DadosConvite): Promise<Membro> {
+  await esperar(400)
+  if (!ehAdministrador(usuarioAtual())) throw new Error('Só administradores convidam pessoas.')
+  const r = validarConvite(dados, membros) // o servidor valida de novo: nunca confia só na tela
+  if (!r.ok) throw new Error(r.erros.email ?? r.erros.nome)
+  const antiga = membros.find((m) => m.removido && m.email === r.dados.email)
+  const pessoa: Membro = { id: antiga?.id ?? `m-${crypto.randomUUID()}`, ...r.dados, convitePendente: true }
+  membros = antiga ? membros.map((m) => (m.id === antiga.id ? pessoa : m)) : [...membros, pessoa]
+  return copia(pessoa)
+}
+
+/**
+ * DELETE /casa/membros/{id}: marca como removida (não apaga). As contas continuam com o
+ * mesmo responsavelId, e as telas mostram "Nome (saiu)". No back-end: também derrubar as
+ * sessões dela, para perder o acesso na hora.
+ */
+export async function removerPessoa(id: string): Promise<void> {
+  await esperar(300)
+  const alvo = membros.find((m) => m.id === id)
+  if (!alvo || !podeRemover(usuarioAtual(), alvo)) throw new Error('Você não pode remover esta pessoa.')
+  membros = membros.map((m) => (m.id === id ? { ...m, removido: true } : m))
+}
+
+/** Usado pelo "Desfazer" logo depois de remover. */
+export async function restaurarPessoa(id: string): Promise<void> {
+  await esperar()
+  if (!ehAdministrador(usuarioAtual())) throw new Error('Só administradores fazem isso.')
+  membros = membros.map((m) => (m.id === id ? { ...m, removido: false } : m))
+}
+
+/** DELETE /casa/convites/{id}: usado pelo "Desfazer" e para cancelar um convite. */
+export async function cancelarConvite(id: string): Promise<void> {
+  await esperar()
+  if (!ehAdministrador(usuarioAtual())) throw new Error('Só administradores cancelam convites.')
+  membros = membros.filter((m) => !(m.id === id && m.convitePendente))
 }
 
 // ---------- Casa ----------
 
-const casa: Casa = { id: 'casa1', nome: 'Casa da Ana', numeroPessoas: 4, membros: MEMBROS, rendaMensal: 4200 }
+let casa: Omit<Casa, 'membros' | 'tiposOcultos'> = {
+  id: 'casa1',
+  nome: 'Casa da Ana',
+  rendaMensal: 4200,
+}
 
 /** GET /casa: a renda é opcional; sem ela, a tela Análises não mostra o % comprometido. */
 export async function obterCasa(): Promise<Casa> {
-  return copia({ ...casa, tiposOcultos })
+  return copia({ ...casa, membros, tiposOcultos })
+}
+
+/** PUT /casa: só administrador. */
+export async function salvarCasa(dados: DadosCasa): Promise<Casa> {
+  await esperar(400)
+  if (!ehAdministrador(usuarioAtual())) throw new Error('Só administradores mudam os dados da casa.')
+  // Substitui (não mescla): renda apagada na tela tem que sumir daqui também.
+  casa = { id: casa.id, ...dados }
+  return obterCasa()
+}
+
+// ---------- Preferências de avisos (por pessoa) ----------
+
+const preferencias = new Map<string, PreferenciasAvisos>()
+const PREFERENCIAS_PADRAO: PreferenciasAvisos = { antesDoVencimento: true, foraDoPadrao: true }
+
+/** GET /eu/avisos */
+export async function obterPreferencias(): Promise<PreferenciasAvisos> {
+  return copia(preferencias.get(usuarioAtualId) ?? PREFERENCIAS_PADRAO)
+}
+
+/** PUT /eu/avisos */
+export async function salvarPreferencias(p: PreferenciasAvisos): Promise<void> {
+  await esperar(200)
+  preferencias.set(usuarioAtualId, { ...p })
+}
+
+// ---------- LGPD ----------
+
+/**
+ * GET /eu/dados: tudo o que o app guarda sobre a pessoa (direito de acesso, art. 18 da LGPD).
+ * Inclui as contas em que ela é responsável; as dos outros membros são dados deles.
+ */
+export async function exportarMeusDados(): Promise<MeusDados> {
+  await esperar(400)
+  const eu = usuarioAtual()
+  return copia({
+    geradoEm: HOJE,
+    pessoa: eu,
+    casa: { nome: casa.nome, pessoasUsandoOApp: pessoasUsandoOApp(membros) },
+    avisos: preferencias.get(eu.id) ?? PREFERENCIAS_PADRAO,
+    contas: contas.filter((c) => c.responsavelId === eu.id),
+    categorias,
+  })
+}
+
+/**
+ * DELETE /eu. No protótipo só confere a regra e "finge" que excluiu (recarregar a página
+ * volta tudo). No back-end: apagar ou anonimizar os dados pessoais e encerrar as sessões.
+ */
+export async function excluirMinhaConta(): Promise<void> {
+  await esperar(500)
+  const r = podeExcluirConta(usuarioAtual(), membros)
+  if (!r.ok) throw new Error(r.motivo)
 }
 
 // ---------- Contas ----------
@@ -77,7 +198,14 @@ export async function primeiroMesComDados(): Promise<MesISO> {
 /** POST /contas: o "servidor" define id e status. */
 export async function criarConta(nova: NovaConta): Promise<Conta> {
   await esperar(500)
-  const conta: Conta = { ...nova, id: crypto.randomUUID(), status: statusInicial(nova.vencimento, HOJE) }
+  const conta: Conta = {
+    ...nova,
+    // A regra de "em nome de quem" vale aqui também, como valerá na API: um membro comum
+    // que mande outro responsavelId (ex.: editando a requisição) tem a conta no próprio nome.
+    responsavelId: responsavelDaNovaConta(usuarioAtual(), nova.responsavelId, membros),
+    id: crypto.randomUUID(),
+    status: statusInicial(nova.vencimento, HOJE),
+  }
   contas.push(conta)
   if (nova.descricao) descricoesOutros.unshift(nova.descricao)
   return copia(conta)

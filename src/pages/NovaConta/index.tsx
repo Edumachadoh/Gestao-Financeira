@@ -9,6 +9,7 @@ import { Button, ChipGroup, Input, MoneyInput, Select, Switch, type ChipOption }
 import { opcoesDeCategoria, sugerirDescricoes } from '../../lib/categorias'
 import { formatarData, formatarMoeda } from '../../lib/formatacao'
 import { MAX_DESCRICAO, validarNovaConta, type FormNovaConta } from '../../lib/novaConta'
+import { ehAdministrador } from '../../lib/permissoes'
 import { ehTipoPadrao, nomeDaConta, TIPOS_CONTA, unidadeDoTipo } from '../../lib/tiposConta'
 import type { CategoriaPersonalizada, Conta, Membro, TipoConta } from '../../types'
 import {
@@ -96,6 +97,7 @@ export default function NovaConta() {
   const validacao = useMemo(() => validarNovaConta(form, categorias), [form, categorias])
   const erros = tentativas > 0 && !validacao.ok ? validacao.erros : {}
   const unidade = form.categoria ? unidadeDoTipo(form.categoria) : undefined
+  const usuario = membros.find((m) => m.id === usuarioAtualId)
   const ehOutros = form.categoria === 'outros'
   const sugestoes = useMemo(
     () => (ehOutros ? sugerirDescricoes(form.descricao, historicoDescricoes) : []),
@@ -279,14 +281,28 @@ export default function NovaConta() {
             />
           )}
 
-          <Select
-            label="Quem vai pagar"
-            value={form.responsavelId}
-            onChange={(e) => atualizar({ responsavelId: e.target.value })}
-            options={membros.map((m) => ({ value: m.id, label: m.id === usuarioAtualId ? `${m.nome} (você)` : m.nome }))}
-            disabled={membros.length === 0}
-            error={erros.responsavelId}
-          />
+          {/* Administrador organiza as contas da família: pode lançar no nome de qualquer pessoa.
+              Membro comum só lança no próprio nome; em vez de um seletor travado (que parece
+              defeito), mostra só a informação. O serviço aplica a mesma regra (lib/permissoes). */}
+          {usuario && !ehAdministrador(usuario) ? (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">Quem vai pagar</span>
+              <p className="font-medium">{usuario.nome} (você)</p>
+              <p className="text-sm text-texto-sec">As contas que você cadastra ficam no seu nome.</p>
+            </div>
+          ) : (
+            <Select
+              label="Quem vai pagar"
+              value={form.responsavelId}
+              onChange={(e) => atualizar({ responsavelId: e.target.value })}
+              // Convidados que ainda não entraram e quem saiu ficam de fora: não veriam a conta.
+              options={membros
+                .filter((m) => !m.convitePendente && !m.removido)
+                .map((m) => ({ value: m.id, label: m.id === usuarioAtualId ? `${m.nome} (você)` : m.nome }))}
+              disabled={membros.length === 0}
+              error={erros.responsavelId}
+            />
+          )}
 
           <Switch
             label="Repete todo mês"

@@ -8,6 +8,7 @@ import { PageContent } from '../../components/layout/PageContent'
 import { TopBar } from '../../components/layout/TopBar'
 import { Aviso, Badge, Button, buttonClasses, Card, type AvisoInfo } from '../../components/ui'
 import { PagamentoAtrasado } from '../../components/contas/PagamentoAtrasado'
+import { nomeDoResponsavel } from '../../lib/casa'
 import { multaEJuros, resumirMes } from '../../lib/contasDoMes'
 import { formatarMoeda } from '../../lib/formatacao'
 import { ehMesValido, mesDaData, nomeDoMes } from '../../lib/mes'
@@ -76,7 +77,7 @@ export default function Contas() {
 
   const resumo = useMemo(() => (contas ? resumirMes(contas, mes, HOJE) : null), [contas, mes])
   const nomeDe = (c: Conta) => nomeDaConta(c, categorias)
-  const responsavelDe = (c: Conta) => membros.find((m) => m.id === c.responsavelId)?.nome
+  const responsavelDe = (c: Conta) => nomeDoResponsavel(c.responsavelId, membros)
 
   function trocarMes(novo: MesISO) {
     setAviso(null)

@@ -8,11 +8,12 @@ import { PageContent } from '../../components/layout/PageContent'
 import { buttonClasses } from '../../components/ui'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { detectarAnomalias, JANELA_MESES } from '../../lib/anomalia'
+import { nomeDoResponsavel } from '../../lib/casa'
 import { resumirMes } from '../../lib/contasDoMes'
 import { mesDaData, nomeDoMes, somarMeses } from '../../lib/mes'
 import { saudacao } from '../../lib/saudacao'
 import { nomeDaConta } from '../../lib/tiposConta'
-import { HOJE, listarCategorias, listarContasEntre, listarMembros } from '../../services/provisorio'
+import { HOJE, listarCategorias, listarContasEntre, listarMembros, obterPreferencias } from '../../services/provisorio'
 import type { CategoriaPersonalizada, Conta, Membro } from '../../types'
 
 const MES = mesDaData(HOJE)
@@ -30,19 +31,25 @@ export default function Painel() {
   const [membros, setMembros] = useState<Membro[]>([])
   const [usuarioId, setUsuarioId] = useState('')
   const [categorias, setCategorias] = useState<CategoriaPersonalizada[]>([])
+  /** Preferência da pessoa em Configurações › Avisos. */
+  const [mostrarAnomalias, setMostrarAnomalias] = useState(true)
 
   useEffect(() => {
     let ativo = true
     // O mês atual + os 6 anteriores: o histórico é necessário para detectar anomalias.
-    Promise.all([listarContasEntre(somarMeses(MES, -JANELA_MESES), MES), listarMembros(), listarCategorias()]).then(
-      ([lista, m, cats]) => {
-        if (!ativo) return
-        setContas(lista)
-        setMembros(m.membros)
-        setUsuarioId(m.usuarioAtualId)
-        setCategorias(cats)
-      },
-    )
+    Promise.all([
+      listarContasEntre(somarMeses(MES, -JANELA_MESES), MES),
+      listarMembros(),
+      listarCategorias(),
+      obterPreferencias(),
+    ]).then(([lista, m, cats, prefs]) => {
+      if (!ativo) return
+      setContas(lista)
+      setMembros(m.membros)
+      setUsuarioId(m.usuarioAtualId)
+      setCategorias(cats)
+      setMostrarAnomalias(prefs.foraDoPadrao)
+    })
     return () => {
       ativo = false
     }
@@ -60,7 +67,7 @@ export default function Painel() {
   }, [resumo])
 
   const nomeDe = (c: Conta) => nomeDaConta(c, categorias)
-  const responsavelDe = (c: Conta) => membros.find((m) => m.id === c.responsavelId)?.nome
+  const responsavelDe = (c: Conta) => nomeDoResponsavel(c.responsavelId, membros)
   const primeiroNome = membros.find((m) => m.id === usuarioId)?.nome
   // A hora vem do relógio real (só muda a saudação); o "hoje" dos dados é o fixo do mock.
   const ola = saudacao(new Date().getHours())
@@ -99,7 +106,7 @@ export default function Painel() {
               falta={resumo.falta}
             />
 
-            <AlertasAnomalia anomalias={anomalias} nomeDe={nomeDe} />
+            {mostrarAnomalias && <AlertasAnomalia anomalias={anomalias} nomeDe={nomeDe} />}
 
             {resumo.paraConfirmar.length > 0 && (
               // O cartão inteiro é o link: alvo de toque grande e um único item no Tab.
