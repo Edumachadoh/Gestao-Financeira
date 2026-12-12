@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { CategoriaPersonalizada } from '../types'
-import { statusInicial, validarNovaConta, type FormNovaConta } from './novaConta'
+import { dataPagamentoNoCadastro, statusInicial, validarNovaConta, type FormNovaConta } from './novaConta'
+
+describe('dataPagamentoNoCadastro', () => {
+  it('vencimento hoje ou no futuro: pagou hoje', () => {
+    expect(dataPagamentoNoCadastro('2026-12-10', '2026-12-02')).toBe('2026-12-02')
+    expect(dataPagamentoNoCadastro('2026-12-02', '2026-12-02')).toBe('2026-12-02')
+  })
+  it('vencimento no passado: pagou em dia (não inventa atraso)', () => {
+    expect(dataPagamentoNoCadastro('2026-11-10', '2026-12-02')).toBe('2026-11-10')
+  })
+})
 
 const valido: FormNovaConta = {
   categoria: 'luz',

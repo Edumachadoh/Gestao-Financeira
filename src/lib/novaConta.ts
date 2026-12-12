@@ -92,3 +92,16 @@ export function validarNovaConta(form: FormNovaConta, categorias: CategoriaPerso
 export function statusInicial(vencimento: DataISO, hoje: DataISO): StatusConta {
   return vencimento < hoje ? 'atrasada' : 'pendente'
 }
+
+/**
+ * Data de pagamento de uma conta cadastrada já paga ("Salvar como paga").
+ * Vencimento hoje ou no futuro: pagou hoje.
+ * Vencimento no passado: considera paga NO vencimento. Quem cadastra uma conta antiga já
+ * paga, quase sempre está só registrando o que pagou em dia. Usar "hoje" contaria um atraso
+ * que não existiu, e ele apareceria em Análises.
+ * Trade-off: um atraso real cadastrado assim não é contado; para esse caso, o caminho certo é
+ * salvar normalmente e pagar pela tela Contas, que pergunta o valor com multa e juros.
+ */
+export function dataPagamentoNoCadastro(vencimento: DataISO, hoje: DataISO): DataISO {
+  return vencimento < hoje ? vencimento : hoje
+}

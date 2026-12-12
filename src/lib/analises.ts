@@ -64,6 +64,8 @@ export interface Participacao {
   total: number
   /** Fração do total do período (0 a 1). */
   fracao: number
+  /** Conta mais recente do grupo: é ela que abre ao tocar na linha (tela de detalhe). */
+  ultimaContaId: string
 }
 
 /**
@@ -71,19 +73,27 @@ export interface Participacao {
  * "Outros" fica agrupado (as descrições soltas virariam dezenas de linhas pequenas).
  */
 export function participacaoPorTipo(contas: Conta[], categorias: CategoriaPersonalizada[]): Participacao[] {
-  const grupos = new Map<string, { nome: string; tipo: TipoDaConta; valores: number[] }>()
+  const grupos = new Map<string, { nome: string; tipo: TipoDaConta; valores: number[]; ultima: Conta }>()
   for (const c of contas) {
     const chave = c.tipo === 'personalizada' ? `cat:${c.categoriaId}` : c.tipo
     const nome = c.tipo === 'outros' ? TIPOS_CONTA.outros.label : nomeDaConta(c, categorias)
-    const g = grupos.get(chave) ?? { nome, tipo: c.tipo, valores: [] }
+    const g = grupos.get(chave) ?? { nome, tipo: c.tipo, valores: [], ultima: c }
     g.valores.push(c.valor)
+    if (c.competencia > g.ultima.competencia) g.ultima = c
     grupos.set(chave, g)
   }
   const totalGeral = somarReais(contas.map((c) => c.valor))
   return [...grupos.entries()]
     .map(([chave, g]) => {
       const total = somarReais(g.valores)
-      return { chave, nome: g.nome, tipo: g.tipo, total, fracao: totalGeral > 0 ? total / totalGeral : 0 }
+      return {
+        chave,
+        nome: g.nome,
+        tipo: g.tipo,
+        total,
+        fracao: totalGeral > 0 ? total / totalGeral : 0,
+        ultimaContaId: g.ultima.id,
+      }
     })
     .sort((a, b) => b.total - a.total)
 }

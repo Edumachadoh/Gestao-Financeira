@@ -64,7 +64,8 @@ export default function NovaConta() {
   const [form, setForm] = useState<FormNovaConta>(formVazio(''))
   /** Os erros só aparecem depois da 1ª tentativa de salvar. Antes disso, ninguém quer ver campo vermelho. */
   const [tentativas, setTentativas] = useState(0)
-  const [salvando, setSalvando] = useState(false)
+  /** Qual botão está salvando (para mostrar "Salvando…" só nele). */
+  const [salvando, setSalvando] = useState<'normal' | 'paga' | null>(null)
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null)
   const [ultimaSalva, setUltimaSalva] = useState<Conta | null>(null)
   const [janela, setJanela] = useState<'nova' | 'editar' | null>(null)
@@ -152,13 +153,16 @@ export default function NovaConta() {
   async function salvar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (salvando) return // evita conta duplicada com toque duplo
+    // Os dois botões são "submit" do mesmo formulário; o `submitter` diz qual foi tocado.
+    // Enter num campo aciona o primeiro botão ("Salvar"), o caminho mais comum e mais seguro.
+    const jaPaga = (e.nativeEvent.submitter as HTMLButtonElement | null)?.value === 'paga'
     if (!validacao.ok) {
       setTentativas((n) => n + 1)
       return
     }
-    setSalvando(true)
+    setSalvando(jaPaga ? 'paga' : 'normal')
     try {
-      const conta = await criarConta(validacao.dados)
+      const conta = await criarConta(validacao.dados, { jaPaga })
       if (conta.descricao) setHistoricoDescricoes((h) => [conta.descricao!, ...h])
       setUltimaSalva(conta)
       setAnuncio('')
@@ -169,7 +173,7 @@ export default function NovaConta() {
     } catch {
       setErroAoSalvar('Não foi possível salvar. Confira sua internet e tente de novo.')
     } finally {
-      setSalvando(false)
+      setSalvando(null)
     }
   }
 
@@ -185,11 +189,16 @@ export default function NovaConta() {
               <CircleCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
               <div className="flex flex-1 flex-col gap-1">
                 <p className="font-semibold">
-                  {nomeDaConta(ultimaSalva, categorias)} de {formatarMoeda(ultimaSalva.valor)} salva
+                  {nomeDaConta(ultimaSalva, categorias)} de {formatarMoeda(ultimaSalva.valor)}{' '}
+                  {ultimaSalva.status === 'paga' ? 'salva como paga' : 'salva'}
                 </p>
                 <p className="text-sm text-texto">
-                  Vence em {formatarData(ultimaSalva.vencimento)}
-                  {ultimaSalva.status === 'atrasada' && ', ou seja, já está atrasada'}. Pode cadastrar a próxima.
+                  {ultimaSalva.status === 'paga' && ultimaSalva.dataPagamento
+                    ? `Paga em ${formatarData(ultimaSalva.dataPagamento)}`
+                    : `Vence em ${formatarData(ultimaSalva.vencimento)}${
+                        ultimaSalva.status === 'atrasada' ? ', ou seja, já está atrasada' : ''
+                      }`}
+                  . Pode cadastrar a próxima.
                 </p>
                 <Link to={`/contas?mes=${ultimaSalva.competencia}`} className="mt-1 self-start font-semibold underline underline-offset-4">
                   Ver contas do mês
@@ -322,9 +331,33 @@ export default function NovaConta() {
                 {erroAoSalvar}
               </p>
             )}
-            <Button type="submit" fullWidth disabled={salvando} aria-busy={salvando || undefined}>
-              {salvando ? 'Salvando…' : 'Salvar'}
-            </Button>
+            {/* "Salvar" vem primeiro no código: é o padrão do Enter e o primeiro no Tab.
+                Visualmente também é o principal (cheio); "como paga" é o secundário (contorno). */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="submit"
+                name="acao"
+                value="normal"
+                disabled={salvando !== null}
+                aria-busy={salvando === 'normal' || undefined}
+              >
+                {salvando === 'normal' ? 'Salvando…' : 'Salvar'}
+              </Button>
+              <Button
+                type="submit"
+                name="acao"
+                value="paga"
+                variant="secundario"
+                disabled={salvando !== null}
+                aria-busy={salvando === 'paga' || undefined}
+                className="px-3"
+              >
+                {salvando === 'paga' ? 'Salvando…' : 'Salvar como paga'}
+              </Button>
+            </div>
+            <p className="text-center text-xs text-texto-sec">
+              Já pagou? “Salvar como paga” registra o pagamento junto.
+            </p>
           </div>
         </form>
 

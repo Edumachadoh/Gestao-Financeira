@@ -4,7 +4,7 @@
  * então trocar por chamadas HTTP não muda as telas. Tudo volta ao início ao recarregar a página.
  */
 import { confirmarConta as confirmar, desfazerPagamento as desfazer, pagarConta as pagar } from '../../lib/contasDoMes'
-import { statusInicial } from '../../lib/novaConta'
+import { dataPagamentoNoCadastro, statusInicial } from '../../lib/novaConta'
 import { pessoasUsandoOApp, validarConvite, type DadosCasa, type DadosConvite } from '../../lib/casa'
 import { ehAdministrador, podeExcluirConta, podeRemover, responsavelDaNovaConta } from '../../lib/permissoes'
 import type { MeusDados } from '../../lib/relatorioDados'
@@ -190,15 +190,26 @@ export async function listarContasEntre(inicio: MesISO, fim: MesISO): Promise<Co
   return copia(contas.filter((c) => c.competencia >= inicio && c.competencia <= fim))
 }
 
+/** GET /contas/{id}: null se não existe (link antigo, conta de outra casa). */
+export async function obterConta(id: string): Promise<Conta | null> {
+  await esperar()
+  const conta = contas.find((c) => c.id === id)
+  return conta ? copia(conta) : null
+}
+
 /** Primeiro mês com dados: limite do seletor de mês. */
 export async function primeiroMesComDados(): Promise<MesISO> {
   return contas.reduce((menor, c) => (c.competencia < menor ? c.competencia : menor), contas[0]!.competencia)
 }
 
-/** POST /contas: o "servidor" define id e status. */
-export async function criarConta(nova: NovaConta): Promise<Conta> {
+/**
+ * POST /contas: o "servidor" define id e status.
+ * `jaPaga`: cria e marca como paga na mesma chamada. Uma chamada só (e não criar + pagar)
+ * para não sobrar uma conta criada e não paga se a internet cair no meio.
+ */
+export async function criarConta(nova: NovaConta, { jaPaga = false } = {}): Promise<Conta> {
   await esperar(500)
-  const conta: Conta = {
+  const criada: Conta = {
     ...nova,
     // A regra de "em nome de quem" vale aqui também, como valerá na API: um membro comum
     // que mande outro responsavelId (ex.: editando a requisição) tem a conta no próprio nome.
@@ -206,6 +217,7 @@ export async function criarConta(nova: NovaConta): Promise<Conta> {
     id: crypto.randomUUID(),
     status: statusInicial(nova.vencimento, HOJE),
   }
+  const conta = jaPaga ? pagar(criada, dataPagamentoNoCadastro(nova.vencimento, HOJE)) : criada
   contas.push(conta)
   if (nova.descricao) descricoesOutros.unshift(nova.descricao)
   return copia(conta)

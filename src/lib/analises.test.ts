@@ -59,7 +59,7 @@ describe('atrasos e multas em 12 meses', () => {
 describe('participacaoPorTipo', () => {
   it('ordena do maior para o menor e as frações somam 1', () => {
     const p = participacaoPorTipo(doPeriodo, [])
-    expect(p[0]).toMatchObject({ chave: 'aluguel', nome: 'Aluguel', total: 11400 })
+    expect(p[0]).toMatchObject({ chave: 'aluguel', nome: 'Aluguel', total: 11400, ultimaContaId: '2026-12-aluguel' })
     expect(p.map((x) => x.total)).toEqual([...p.map((x) => x.total)].sort((a, b) => b - a))
     expect(p.reduce((s, x) => s + x.fracao, 0)).toBeCloseTo(1, 10)
   })

@@ -167,7 +167,9 @@ export default function Analises() {
                 <h2 id="para-onde" className="text-lg font-semibold">
                   Para onde vai o dinheiro
                 </h2>
-                <p className="text-sm text-texto-sec">Quanto cada tipo de conta pesou {textoPeriodo}</p>
+                <p className="text-sm text-texto-sec">
+                  Quanto cada tipo de conta pesou {textoPeriodo}. Toque em um para ver os detalhes.
+                </p>
               </div>
               {analise.participacao.length === 0 ? (
                 <p className="text-texto-sec">Nenhuma conta neste período.</p>
